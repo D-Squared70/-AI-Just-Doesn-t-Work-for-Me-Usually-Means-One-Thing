@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Fit Test — 5 Questions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,500;0,600;1,400;1,500;1,600&family=Jost:wght@300;400;500;600&family=Chivo+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#100F0C;
+  --ink:#EDE8DC;
+  --dim:rgba(237,232,220,.52);
+  --faint:rgba(237,232,220,.30);
+  --line:rgba(237,232,220,.14);
+  --card:rgba(237,232,220,.035);
+  --ok:#58C07D;
+  --no:#E2554A;
+  --warn:#E3A93C;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden;background:var(--bg)}
+body{font-family:'Jost',sans-serif;color:var(--ink)}
+
+#stage{position:absolute;left:50%;top:50%;height:720px;transform-origin:center;background:var(--bg)}
+#stage .tex{position:absolute;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(120% 90% at 50% -10%, rgba(237,232,220,.045), transparent 55%),
+    repeating-linear-gradient(45deg, rgba(237,232,220,.013) 0 1px, transparent 1px 9px),
+    repeating-linear-gradient(-45deg, rgba(237,232,220,.010) 0 1px, transparent 1px 9px);
+}
+
+/* ---------- chrome ---------- */
+#count{position:absolute;top:26px;right:30px;z-index:30;font:400 12px 'Chivo Mono';letter-spacing:.12em;color:var(--faint)}
+.kick{position:absolute;top:38px;left:208px;z-index:5;font:500 11.5px 'Chivo Mono';letter-spacing:.24em;color:rgba(237,232,220,.45)}
+.kick::before{content:"";display:inline-block;width:18px;height:2px;background:var(--acc);margin-right:14px;vertical-align:middle;border-radius:1px}
+
+/* ---------- left nav : measuring tape ---------- */
+#nav{position:absolute;left:0;top:0;bottom:0;width:196px;z-index:20}
+#nav .rail{position:absolute;left:46px;top:14%;bottom:14%;width:1px;background:rgba(237,232,220,.10)}
+#nav ul{list-style:none;height:100%;display:flex;flex-direction:column;justify-content:center;gap:30px;padding-left:39px}
+#nav li{display:flex;align-items:center;gap:13px;cursor:pointer;position:relative}
+#nav .tick{width:15px;height:2px;background:var(--faint);border-radius:1px;transition:all .4s;flex:none}
+#nav .lbl{font:500 10.5px 'Chivo Mono';letter-spacing:.17em;color:rgba(237,232,220,.40);transition:all .4s;white-space:nowrap}
+#nav li.act .tick{width:30px;height:3px;background:var(--acc);box-shadow:0 0 14px var(--acc)}
+#nav li.act .lbl{color:var(--ink)}
+#nav li.done{opacity:.35}
+#nav li:hover .lbl{color:var(--dim)}
+
+/* ---------- slides ---------- */
+.slide{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .45s ease;z-index:1}
+.slide.on{opacity:1;pointer-events:auto;z-index:2}
+.bd{position:absolute;left:208px;right:66px;top:0;bottom:0}
+h1{font:500 50px/1.14 'Alegreya',serif;letter-spacing:-.012em;position:absolute;top:88px;left:0;right:0}
+h1 em{font-style:italic;color:var(--acc)}
+h1.sm{font-size:44px}
+
+/* reveals */
+.slide [data-s]{opacity:0;transform:translateY(8px);transition:opacity .55s ease,transform .55s ease}
+.slide [data-s].in{opacity:1;transform:none}
+.slide g[data-s]{transform:translateY(4px)}
+.slide g[data-s].in{transform:none}
+.slide [data-h]{transition:opacity .45s ease}
+.slide [data-h].out{opacity:0}
+.slide .dim3[data-h].out{opacity:.38}
+/* spotlight mode */
+.slide[data-mode="cur"] [data-s]{opacity:.15;transform:none}
+.slide[data-mode="cur"] [data-s].cur{opacity:1}
+/* additive recap mode */
+.slide[data-mode="add"] [data-s]{opacity:.13;transform:none}
+.slide[data-mode="add"] [data-s].was{opacity:.34}
+.slide[data-mode="add"] [data-s].now{opacity:1}
+
+/* ---------- shared bits ---------- */
+.mono{font-family:'Chivo Mono'}
+.tape{position:absolute;top:36px;right:66px;z-index:5;display:flex;gap:36px;border-top:1px solid rgba(237,232,220,.22);padding-top:0}
+.tape i{display:block;width:2px;height:13px;background:var(--faint);position:relative}
+.tape i::after{content:attr(data-n);position:absolute;top:17px;left:50%;transform:translateX(-50%);font:400 9.5px 'Chivo Mono';color:var(--faint)}
+.tape i.a{height:21px;width:3px;background:var(--acc);box-shadow:0 0 10px var(--acc)}
+.tape i.a::after{color:var(--acc);font-weight:500}
+
+.ok{color:var(--ok)}
+.no{color:var(--no)}
+
+/* prompt block */
+.prompt{position:relative;background:rgba(237,232,220,.04);border:1px solid rgba(237,232,220,.13);border-radius:16px;padding:34px 36px 30px}
+.prompt .ptab{position:absolute;top:-11px;left:26px;font:500 10px 'Chivo Mono';letter-spacing:.22em;color:var(--acc);background:var(--bg);padding:2px 10px;border:1px solid rgba(237,232,220,.18);border-radius:20px}
+.prompt .ptxt{font:400 21px/1.85 'Chivo Mono';color:var(--ink)}
+.hl{background:color-mix(in srgb,var(--acc) 20%,transparent);border-bottom:2px solid var(--acc);border-radius:6px;padding:1px 7px;color:#fff;white-space:nowrap}
+.vr{background:color-mix(in srgb,var(--acc) 14%,transparent);border:1px solid color-mix(in srgb,var(--acc) 55%,transparent);border-radius:7px;padding:1px 7px;color:var(--acc);white-space:nowrap}
+
+/* generic card */
+.card{border:1px solid var(--line);background:var(--card);border-radius:18px}
+
+/* =============== S1 two questions =============== */
+.duo{position:absolute;top:226px;left:0;right:0;display:flex;gap:30px;align-items:stretch}
+.qcard{flex:1;border:1px solid var(--line);background:var(--card);border-radius:18px;padding:36px 38px;display:flex;flex-direction:column;gap:20px;min-height:248px}
+.qcard .mtag{font:500 11px 'Chivo Mono';letter-spacing:.2em;color:var(--faint)}
+.qcard .qq{font:500 30px/1.32 'Alegreya';flex:1}
+.qcard .mtag2{font:400 11px 'Chivo Mono';letter-spacing:.14em;color:var(--dim)}
+.plus{align-self:center;font:500 44px 'Alegreya';color:var(--faint);flex:none}
+.bslot{flex:1;position:relative}
+.bslot .ghostq{position:absolute;inset:0;border:1.5px dashed rgba(237,232,220,.25);border-radius:18px;display:flex;align-items:center;justify-content:center;font:italic 500 62px 'Alegreya';color:var(--faint)}
+.bslot .qcard.real{position:absolute;inset:0;border-color:color-mix(in srgb,var(--acc) 55%,transparent);box-shadow:0 0 34px color-mix(in srgb,var(--acc) 14%,transparent)}
+.bslot .qcard.real .mtag{color:var(--acc)}
+.bslot .qcard.real .mtag2{color:var(--acc)}
+
+/* =============== S2 matrix =============== */
+.s2wrap{position:absolute;top:182px;left:0;right:0;display:flex;gap:44px;align-items:center}
+.s2svg{flex:none}
+.s2quote{flex:1;border:1.5px dashed rgba(237,232,220,.25);border-radius:18px;padding:34px 34px;max-width:330px}
+.s2quote .qt{font:italic 500 27px/1.42 'Alegreya';color:var(--ink)}
+
+/* =============== S3 stairs =============== */
+.s3wrap{position:absolute;top:196px;left:0;right:0;display:flex;gap:54px;justify-content:center}
+.s3p{display:flex;flex-direction:column;align-items:center;gap:10px}
+.s3p .ph{font:500 11px 'Chivo Mono';letter-spacing:.22em;color:var(--faint)}
+.s3p .ptag{font:500 11.5px 'Chivo Mono';letter-spacing:.18em}
+
+/* =============== S4 one task =============== */
+.s4wrap{position:absolute;top:236px;left:0;right:0;display:flex;align-items:center;gap:34px}
+.slab{flex:none;width:248px;height:138px;border:1px solid rgba(237,232,220,.3);background:var(--card);border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px}
+.slab .sb1{font:600 21px 'Jost';letter-spacing:.2em}
+.slab .sb2{font:400 10.5px 'Chivo Mono';letter-spacing:.2em;color:var(--faint)}
+.chev{flex:none}
+.chips{flex:1;display:flex;flex-wrap:wrap;gap:14px;align-content:center}
+.chip{position:relative;font:400 15.5px 'Jost';color:var(--ink);border:1px solid var(--line);background:var(--card);border-radius:30px;padding:11px 22px}
+.chip.more{color:var(--faint);border-style:dashed;background:none}
+.chip .ring{position:absolute;inset:-5px;border:2px solid var(--acc);border-radius:34px;box-shadow:0 0 18px color-mix(in srgb,var(--acc) 35%,transparent)}
+.chip .picktag{position:absolute;bottom:calc(100% + 12px);left:8px;font:500 10.5px 'Chivo Mono';letter-spacing:.16em;color:var(--acc);white-space:nowrap}
+
+/* =============== Q slides shared =============== */
+.qleft{position:absolute;left:0;top:206px;width:46%}
+.qright{position:absolute;right:0;top:206px;width:50%}
+.excard{border:1px solid var(--line);background:var(--card);border-radius:16px;padding:24px 28px;display:flex;flex-direction:column;gap:14px}
+.excard .extag{font:500 10.5px 'Chivo Mono';letter-spacing:.2em;color:var(--faint)}
+.excard .exq{font:500 23px/1.35 'Alegreya'}
+.exrow{display:flex;align-items:baseline;gap:14px}
+.exrow .mk{font:500 20px 'Jost';flex:none}
+.ckchips{display:flex;gap:10px;flex-wrap:wrap}
+.ckchip{font:400 13px 'Chivo Mono';color:var(--ink);border:1px solid color-mix(in srgb,var(--acc) 45%,transparent);background:color-mix(in srgb,var(--acc) 9%,transparent);border-radius:8px;padding:6px 12px}
+.dn{font:400 12.5px 'Chivo Mono';letter-spacing:.06em;color:var(--dim)}
+
+/* =============== S12/S13 rows =============== */
+.rows{position:absolute;top:196px;left:0;right:0;display:flex;flex-direction:column;gap:22px}
+.trow{border:1px solid var(--line);background:var(--card);border-radius:18px;padding:26px 32px;display:flex;align-items:center;gap:26px}
+.trow .tname{font:500 24px/1.25 'Alegreya';width:330px;flex:none}
+.trow .reas{flex:1;font:400 11.5px 'Chivo Mono';letter-spacing:.1em;color:var(--dim)}
+.trow .vflow{margin-left:auto}
+.cells{display:flex;gap:8px;flex:1;justify-content:center}
+.cell{width:74px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 0;border-top:1px solid rgba(237,232,220,.18)}
+.cell .cl{font:400 9px 'Chivo Mono';letter-spacing:.1em;color:var(--faint)}
+.cell .cm{font:500 17px 'Jost'}
+.verd{flex:none;font:500 11.5px 'Chivo Mono';letter-spacing:.16em;color:var(--acc);border:1px solid color-mix(in srgb,var(--acc) 55%,transparent);background:color-mix(in srgb,var(--acc) 10%,transparent);border-radius:30px;padding:10px 18px;white-space:nowrap}
+.verd.ghost{color:var(--faint);border:1px dashed rgba(237,232,220,.3);background:none;text-decoration:line-through;text-decoration-thickness:1.5px}
+.vflow{display:flex;align-items:center;gap:14px;flex:none}
+.nchips{display:flex;flex-direction:column;gap:9px;flex:1;align-items:flex-start}
+.nchip{font:400 11.5px 'Chivo Mono';letter-spacing:.08em;color:var(--dim);border:1px solid var(--line);border-radius:8px;padding:6px 12px}
+
+/* =============== S11 lanes =============== */
+.lanes{position:absolute;top:192px;left:0;right:0;display:flex;flex-direction:column;gap:20px}
+.lane{border:1px solid var(--line);background:var(--card);border-radius:18px;padding:26px 34px;display:flex;align-items:center;gap:30px}
+.lane .lv{font:500 29px 'Alegreya';width:330px;flex:none}
+.lane .lv em{font-style:italic;color:var(--acc)}
+.lane .lc{font:400 11.5px/1.9 'Chivo Mono';letter-spacing:.07em;color:var(--dim);width:250px;flex:none}
+.lane .ls{font:300 16.5px/1.5 'Jost';color:var(--dim);flex:1}
+.lane .ls b{display:inline-block;font:500 10.5px 'Chivo Mono';letter-spacing:.14em;color:var(--acc);border:1px solid color-mix(in srgb,var(--acc) 50%,transparent);border-radius:20px;padding:4px 11px;margin-top:10px}
+
+/* =============== S14 bins =============== */
+.bins{position:absolute;top:228px;left:0;right:0;display:flex;justify-content:center;gap:52px;align-items:flex-end}
+.bin{width:236px;display:flex;flex-direction:column;align-items:stretch}
+.pile{display:flex;flex-direction:column-reverse;gap:7px;padding:12px;border:1.5px solid rgba(237,232,220,.22);border-top:none;border-radius:0 0 14px 14px}
+.pchip{height:30px;border:1px solid var(--line);background:var(--card);border-radius:8px}
+.binlbl{text-align:center;font:500 11px 'Chivo Mono';letter-spacing:.2em;color:var(--dim);margin-top:14px}
+.bin.park .pchip{border-style:dashed;background:none}
+.parknote{position:absolute;right:26px;top:200px;width:250px;text-align:center}
+.parknote .pn1{font:italic 500 26px/1.3 'Alegreya';color:var(--acc)}
+.parkwhy{display:flex;flex-direction:column;gap:6px;margin-top:12px;align-items:center}
+.parkwhy span{font:400 10px 'Chivo Mono';letter-spacing:.12em;color:rgba(237,232,220,.5)}
+
+/* =============== S16 recap =============== */
+.recap{position:absolute;top:198px;left:10px;right:0;display:flex;flex-direction:column;gap:26px}
+.rrow{display:flex;align-items:center;gap:30px}
+.rrow .rg{flex:none;width:52px;display:flex;justify-content:center}
+.rrow .rt{font:500 26px 'Alegreya'}
+.rrow .rt em{font-style:italic;color:var(--acc)}
+
+/* svg defaults */
+svg text{font-family:'Chivo Mono'}
+svg .seri{font-family:'Alegreya'}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="tex"></div>
+  <nav id="nav"><div class="rail"></div><ul></ul></nav>
+  <div id="count"></div>
+
+  <!-- ================= 1 · TWO QUESTIONS ================= -->
+  <section class="slide" data-ch="0">
+    <div class="kick">WHERE PEOPLE START</div>
+    <div class="bd">
+      <h1>Two questions, <em>not one.</em></h1>
+      <div class="duo">
+        <div class="qcard">
+          <div class="mtag">EVERYONE ASKS</div>
+          <div class="qq">“What takes the most time?”</div>
+        </div>
+        <div class="plus">+</div>
+        <div class="bslot">
+          <div class="ghostq" data-h="1">?</div>
+          <div class="qcard real" data-s="1">
+            <div class="mtag">ALMOST NO ONE ASKS</div>
+            <div class="qq">“Can AI actually do this well?”</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 2 · RULE ZERO ================= -->
+  <section class="slide" data-ch="1">
+    <div class="kick">RULE ZERO</div>
+    <div class="bd">
+      <h1>One <em>task,</em> not a whole job.</h1>
+      <div class="s4wrap">
+        <div class="slab">
+          <div class="sb1">ACCOUNTING</div>
+          <div class="sb2">A WHOLE JOB</div>
+        </div>
+        <svg class="chev" width="44" height="44" viewBox="0 0 44 44" fill="none">
+          <path d="M16,10 L30,22 L16,34" stroke="rgba(237,232,220,.5)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div class="chips" data-s="1">
+          <span class="chip">sorting receipts
+            <span class="ring" data-s="2"></span>
+            <span class="picktag" data-s="2">→ TEST THIS</span>
+          </span>
+          <span class="chip">matching invoices</span>
+          <span class="chip">flagging late payments</span>
+          <span class="chip">chasing overdue bills</span>
+          <span class="chip">monthly close</span>
+          <span class="chip more">+ 45 more</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 5 · Q1 ================= -->
+  <section class="slide" data-ch="1">
+    <div class="kick">THE FIT TEST</div>
+    <div class="bd">
+      <h1 class="sm">Is there a clear <em>right and wrong?</em></h1>
+      <div class="qleft">
+        <div class="excard">
+          <div class="extag">FAST TO JUDGE</div>
+          <div class="exrow"><span class="exq">“Did this email answer the customer’s question?”</span><span class="mk ok">✓</span></div>
+        </div>
+        <div class="excard" style="margin-top:22px" data-s="1">
+          <div class="extag">FUZZY? GIVE IT A RANGE</div>
+          <div class="exq">“Does it fit the budget range?”</div>
+          <svg width="100%" height="88" viewBox="0 0 380 88" fill="none">
+            <line x1="14" y1="48" x2="366" y2="48" stroke="rgba(237,232,220,.35)" stroke-width="1.5"/>
+            <rect x="70" y="32" width="210" height="32" rx="6" fill="color-mix(in srgb,var(--acc) 12%,transparent)" stroke="var(--acc)" stroke-opacity=".55"/>
+            <line x1="70" y1="26" x2="70" y2="70" stroke="var(--acc)" stroke-width="2"/>
+            <line x1="280" y1="26" x2="280" y2="70" stroke="var(--acc)" stroke-width="2"/>
+            <text x="70" y="85" font-size="9.5" letter-spacing="1.5" text-anchor="middle" fill="rgba(237,232,220,.5)" font-family="Chivo Mono">FLOOR</text>
+            <text x="280" y="85" font-size="9.5" letter-spacing="1.5" text-anchor="middle" fill="rgba(237,232,220,.5)" font-family="Chivo Mono">LIMIT</text>
+            <circle cx="172" cy="48" r="6.5" fill="var(--acc)"/>
+            <text x="172" y="18" font-size="14" text-anchor="middle" fill="var(--ok)" font-family="Jost">✓</text>
+            <circle cx="330" cy="48" r="6.5" stroke="rgba(237,232,220,.45)" stroke-width="1.6" fill="none"/>
+            <text x="330" y="18" font-size="13" text-anchor="middle" fill="var(--no)" font-family="Jost">✕</text>
+          </svg>
+        </div>
+      </div>
+      <div class="qright" data-s="2">
+        <div class="prompt">
+          <div class="ptab">PROMPT</div>
+          <div class="ptxt">Help me turn “good work” on <span class="vr">[this task]</span> into clear <span class="hl">yes-or-no checks</span>.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 6 · Q2 ================= -->
+  <section class="slide" data-ch="1">
+    <div class="kick">THE FIT TEST</div>
+    <div class="bd">
+      <h1 class="sm">Can AI <em>reach</em> everything it needs?</h1>
+      <svg style="position:absolute;top:196px;left:0" width="980" height="430" viewBox="0 0 980 430" fill="none">
+        <!-- sources -->
+        <g>
+          <rect x="40" y="76" width="176" height="56" rx="12" stroke="rgba(237,232,220,.25)" fill="rgba(237,232,220,.03)"/>
+          <text x="128" y="109" font-size="11" letter-spacing="2" text-anchor="middle" fill="rgba(237,232,220,.7)">THE CONTRACT</text>
+          <rect x="40" y="162" width="176" height="56" rx="12" stroke="rgba(237,232,220,.25)" fill="rgba(237,232,220,.03)"/>
+          <text x="128" y="195" font-size="11" letter-spacing="2" text-anchor="middle" fill="rgba(237,232,220,.7)">YOUR INBOX</text>
+          <rect x="40" y="248" width="176" height="56" rx="12" stroke="rgba(237,232,220,.25)" fill="rgba(237,232,220,.03)"/>
+          <text x="128" y="281" font-size="11" letter-spacing="2" text-anchor="middle" fill="rgba(237,232,220,.7)">THE FILES</text>
+          <line x1="216" y1="104" x2="398" y2="168" stroke="rgba(237,232,220,.30)" stroke-width="1.5"/>
+          <line x1="216" y1="190" x2="398" y2="190" stroke="rgba(237,232,220,.30)" stroke-width="1.5"/>
+          <line x1="216" y1="276" x2="398" y2="212" stroke="rgba(237,232,220,.30)" stroke-width="1.5"/>
+          <text x="300" y="128" font-size="13" text-anchor="middle" fill="var(--ok)">✓</text>
+          <text x="300" y="184" font-size="13" text-anchor="middle" fill="var(--ok)">✓</text>
+          <text x="300" y="262" font-size="13" text-anchor="middle" fill="var(--ok)">✓</text>
+          <!-- AI node -->
+          <rect x="400" y="156" width="128" height="66" rx="14" stroke="rgba(237,232,220,.45)" stroke-width="1.5" fill="rgba(237,232,220,.04)"/>
+          <text x="464" y="195" font-size="17" letter-spacing="4" text-anchor="middle" fill="var(--ink)" font-weight="500" font-family="Jost">AI</text>
+        </g>
+        <!-- stuck in head -->
+        <g data-s="1">
+          <text x="800" y="56" font-size="10.5" letter-spacing="2" text-anchor="middle" fill="rgba(237,232,220,.5)">YOUR RULE FOR GOOD CLIENTS</text>
+          <circle cx="800" cy="104" r="24" stroke="rgba(237,232,220,.4)" stroke-width="1.5" fill="none"/>
+          <path d="M760,166 q40,-34 80,0" stroke="rgba(237,232,220,.4)" stroke-width="1.5" fill="none"/>
+          <line x1="762" y1="130" x2="540" y2="170" stroke="rgba(237,232,220,.3)" stroke-width="1.5" stroke-dasharray="4 7"/>
+          <path d="M648,140 L664,156 M664,140 L648,156" stroke="var(--no)" stroke-width="2.2" stroke-linecap="round"/>
+        </g>
+        <!-- the fix -->
+        <g data-s="2">
+          <path d="M800,176 C800,196 790,206 778,214" stroke="var(--acc)" stroke-width="1.8" fill="none"/>
+          <rect x="688" y="222" width="68" height="34" rx="10" stroke="var(--acc)" stroke-opacity=".7" fill="none"/>
+          <text x="722" y="244" font-size="12" text-anchor="middle" fill="var(--acc)">Q</text>
+          <rect x="772" y="244" width="68" height="34" rx="10" stroke="rgba(237,232,220,.35)" fill="none"/>
+          <text x="806" y="266" font-size="12" text-anchor="middle" fill="rgba(237,232,220,.7)">A</text>
+          <rect x="688" y="266" width="68" height="34" rx="10" stroke="var(--acc)" stroke-opacity=".7" fill="none"/>
+          <text x="722" y="288" font-size="12" text-anchor="middle" fill="var(--acc)">Q</text>
+          <text x="858" y="272" font-size="10.5" letter-spacing="2" fill="rgba(237,232,220,.5)">AI INTERVIEW</text>
+          <path d="M722,302 C722,318 722,326 722,334" stroke="var(--acc)" stroke-width="1.8" fill="none"/>
+          <rect x="648" y="338" width="200" height="56" rx="12" stroke="var(--acc)" stroke-width="1.5" fill="rgba(237,232,220,.03)"/>
+          <text x="748" y="371" font-size="11" letter-spacing="2" text-anchor="middle" fill="var(--acc)" font-weight="500">NOW ON THE PAGE</text>
+          <path d="M644,366 C540,366 480,280 468,228" stroke="var(--acc)" stroke-width="2" fill="none"/>
+          <path d="M461,242 L467,226 L477,238" stroke="var(--acc)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        </g>
+      </svg>
+    </div>
+  </section>
+
+  <!-- ================= 7 · Q3 ================= -->
+  <section class="slide" data-ch="1">
+    <div class="kick">THE FIT TEST</div>
+    <div class="bd">
+      <h1 class="sm">A <em>similar shape</em> each time?</h1>
+      <svg style="position:absolute;top:192px;left:0" width="980" height="470" viewBox="0 0 980 470" fill="none">
+        <text x="180" y="36" font-size="10.5" letter-spacing="2" text-anchor="middle" fill="rgba(237,232,220,.4)">MEETINGS — DIFFERENT EVERY TIME</text>
+        <text x="745" y="36" font-size="10.5" letter-spacing="2" text-anchor="middle" fill="rgba(237,232,220,.4)">SUMMARIES — SAME SHAPE</text>
+        <!-- three different input shapes -->
+        <path d="M150,70 C190,58 215,80 205,110 C198,132 160,140 138,124 C118,110 122,82 150,70 Z" stroke="rgba(237,232,220,.4)" stroke-width="1.5" fill="rgba(237,232,220,.03)"/>
+        <text x="170" y="105" font-size="9.5" letter-spacing="1.5" text-anchor="middle" fill="rgba(237,232,220,.5)">MON</text>
+        <path d="M120,180 C150,158 215,156 240,184 C262,208 252,248 220,260 C185,272 130,264 114,232 C102,208 104,194 120,180 Z" stroke="rgba(237,232,220,.4)" stroke-width="1.5" fill="rgba(237,232,220,.03)"/>
+        <text x="180" y="218" font-size="9.5" letter-spacing="1.5" text-anchor="middle" fill="rgba(237,232,220,.5)">THU</text>
+        <path d="M150,310 C175,300 196,310 198,332 C200,352 178,364 158,360 C138,356 130,322 150,310 Z" stroke="rgba(237,232,220,.4)" stroke-width="1.5" fill="rgba(237,232,220,.03)"/>
+        <text x="168" y="338" font-size="9.5" letter-spacing="1.5" text-anchor="middle" fill="rgba(237,232,220,.5)">FRI</text>
+        <!-- arrows in -->
+        <path d="M215,100 C320,112 360,176 404,193 L424,198" stroke="rgba(237,232,220,.35)" stroke-width="1.6"/>
+        <path d="M411,201 L424,198 L414,189" stroke="rgba(237,232,220,.45)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M252,222 H424" stroke="rgba(237,232,220,.35)" stroke-width="1.6"/>
+        <path d="M412,228 L424,222 L412,216" stroke="rgba(237,232,220,.45)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M205,338 C310,332 356,272 404,257 L424,252" stroke="rgba(237,232,220,.35)" stroke-width="1.6"/>
+        <path d="M414,261 L424,252 L411,249" stroke="rgba(237,232,220,.45)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <!-- the sorter: one slot, one shape fits -->
+        <rect x="430" y="142" width="160" height="160" rx="16" stroke="rgba(237,232,220,.45)" stroke-width="1.5" fill="rgba(237,232,220,.025)"/>
+        <rect x="468" y="206" width="84" height="30" rx="4" stroke="var(--acc)" stroke-width="2" fill="color-mix(in srgb,var(--acc) 10%,transparent)"/>
+        <text x="510" y="330" font-size="10.5" letter-spacing="2" text-anchor="middle" fill="rgba(237,232,220,.45)">THE TASK</text>
+        <!-- arrow out -->
+        <path d="M590,222 H648" stroke="rgba(237,232,220,.4)" stroke-width="1.8"/>
+        <path d="M638,216 L650,222 L638,228" stroke="rgba(237,232,220,.45)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <!-- identical outputs -->
+        <rect x="660" y="142" width="170" height="42" rx="8" stroke="var(--acc)" stroke-opacity=".8" stroke-width="1.5" fill="none"/>
+        <text x="745" y="168" font-size="11" letter-spacing="2.5" text-anchor="middle" fill="var(--acc)">SUMMARY</text>
+        <rect x="660" y="200" width="170" height="42" rx="8" stroke="var(--acc)" stroke-opacity=".8" stroke-width="1.5" fill="none"/>
+        <text x="745" y="226" font-size="11" letter-spacing="2.5" text-anchor="middle" fill="var(--acc)">SUMMARY</text>
+        <rect x="660" y="258" width="170" height="42" rx="8" stroke="var(--acc)" stroke-opacity=".8" stroke-width="1.5" fill="none"/>
+        <text x="745" y="284" font-size="11" letter-spacing="2.5" text-anchor="middle" fill="var(--acc)">SUMMARY</text>
+        <!-- the one-off doesn't fit the slot -->
+        <g data-s="1">
+          <path d="M160,376 l9,14 16,-5 -3,17 15,8 -15,8 3,17 -16,-5 -9,14 -9,-14 -16,5 3,-17 -15,-8 15,-8 -3,-17 16,5 z" stroke="rgba(237,232,220,.35)" stroke-width="1.5" fill="none"/>
+          <path d="M205,419 C310,414 380,365 424,312" stroke="rgba(237,232,220,.3)" stroke-width="1.5" stroke-dasharray="4 7"/>
+          <path d="M426,296 L438,308 M438,296 L426,308" stroke="var(--no)" stroke-width="2.2" stroke-linecap="round"/>
+        </g>
+      </svg>
+    </div>
+  </section>
+
+  <!-- ================= 8 · Q4 ================= -->
+  <section class="slide" data-ch="1">
+    <div class="kick">THE FIT TEST</div>
+    <div class="bd">
+      <h1 class="sm">How <em>costly</em> is it if AI gets it wrong?</h1>
+      <div style="position:absolute;top:212px;left:0;right:0;display:flex;gap:34px">
+        <div class="card" style="flex:1;padding:26px 30px">
+          <div class="mono" style="font-size:11px;letter-spacing:.22em;color:var(--dim);font-weight:500">AI SENDS</div>
+          <svg width="100%" height="220" viewBox="0 0 430 220" fill="none" style="margin-top:8px">
+            <rect x="12" y="68" width="80" height="48" rx="12" stroke="rgba(237,232,220,.4)" fill="none"/>
+            <text x="52" y="97" font-size="13" letter-spacing="3" text-anchor="middle" fill="var(--ink)" font-family="Jost" font-weight="500">AI</text>
+            <path d="M96,92 H140 M133,86 L143,92 L133,98" stroke="rgba(237,232,220,.45)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="150" y="58" width="104" height="68" rx="10" stroke="rgba(237,232,220,.3)" fill="rgba(237,232,220,.03)"/>
+            <text x="202" y="86" font-size="9.5" letter-spacing="1.5" text-anchor="middle" fill="rgba(237,232,220,.5)">INVOICE</text>
+            <text x="202" y="106" font-size="12" letter-spacing="1" text-anchor="middle" fill="var(--no)">$4,80<tspan font-size="12">0</tspan></text>
+            <circle cx="320" cy="92" r="24" stroke="rgba(237,232,220,.18)" stroke-width="1.5" stroke-dasharray="4 6" fill="none"/>
+            <text x="320" y="146" font-size="9.5" letter-spacing="2" text-anchor="middle" fill="rgba(237,232,220,.35)">SKIPPED</text>
+            <path d="M258,74 C300,40 340,40 380,58" stroke="var(--no)" stroke-width="2" stroke-linecap="round"/>
+            <path d="M366,60 L381,58 L371,47" stroke="var(--no)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+            <line x1="404" y1="40" x2="404" y2="130" stroke="rgba(237,232,220,.4)" stroke-width="2"/>
+            <text x="404" y="160" font-size="9.5" letter-spacing="1.5" text-anchor="end" fill="rgba(237,232,220,.45)">SENT</text>
+          </svg>
+          <div class="mono" style="margin-top:10px;font-size:11px;letter-spacing:.12em;color:var(--no);border:1px solid rgba(226,85,74,.4);border-radius:8px;display:inline-block;padding:7px 13px">A BAD ANSWER COSTS REAL MONEY</div>
+        </div>
+        <div class="card" style="flex:1;padding:26px 30px" data-s="1">
+          <div class="mono" style="font-size:11px;letter-spacing:.22em;color:var(--acc);font-weight:500">AI ADVISES</div>
+          <svg width="100%" height="220" viewBox="0 0 430 220" fill="none" style="margin-top:8px">
+            <rect x="12" y="68" width="80" height="48" rx="12" stroke="rgba(237,232,220,.4)" fill="none"/>
+            <text x="52" y="97" font-size="13" letter-spacing="3" text-anchor="middle" fill="var(--ink)" font-family="Jost" font-weight="500">AI</text>
+            <path d="M96,92 H140 M133,86 L143,92 L133,98" stroke="rgba(237,232,220,.45)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="150" y="58" width="104" height="68" rx="10" stroke="rgba(237,232,220,.3)" fill="rgba(237,232,220,.03)"/>
+            <line x1="166" y1="78" x2="238" y2="78" stroke="rgba(237,232,220,.25)"/>
+            <line x1="166" y1="92" x2="238" y2="92" stroke="rgba(237,232,220,.25)"/>
+            <line x1="166" y1="106" x2="214" y2="106" stroke="rgba(237,232,220,.25)"/>
+            <text x="202" y="146" font-size="9.5" letter-spacing="2" text-anchor="middle" fill="rgba(237,232,220,.45)">DRAFT</text>
+            <path d="M258,92 H302 M295,86 L305,92 L295,98" stroke="var(--acc)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="345" cy="92" r="26" stroke="var(--acc)" stroke-width="2" fill="none"/>
+            <path d="M331,92 q14,-11 28,0 q-14,11 -28,0 z" stroke="var(--acc)" stroke-width="1.6" fill="none"/>
+            <circle cx="345" cy="92" r="3.4" fill="var(--acc)"/>
+            <text x="345" y="146" font-size="9.5" letter-spacing="2" text-anchor="middle" fill="var(--acc)">YOU DECIDE</text>
+          </svg>
+          <div class="mono" style="margin-top:10px;font-size:11px;letter-spacing:.12em;color:var(--ok);border:1px solid rgba(88,192,125,.4);border-radius:8px;display:inline-block;padding:7px 13px">A BAD ANSWER COSTS NOTHING — IGNORE IT</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 9 · Q5 ================= -->
+  <section class="slide" data-ch="1">
+    <div class="kick">THE FIT TEST</div>
+    <div class="bd">
+      <h1 class="sm">Can it be done without a <em>person in the room?</em></h1>
+      <svg style="position:absolute;top:230px;left:0" width="980" height="410" viewBox="0 0 980 410" fill="none">
+        <!-- room with door gap on left wall -->
+        <path d="M620,225 V76 Q620,60 636,60 H924 Q940,60 940,76 V334 Q940,350 924,350 H636 Q620,350 620,334 V295" stroke="rgba(237,232,220,.35)" stroke-width="1.5" fill="none"/>
+        <text x="780" y="40" font-size="10.5" letter-spacing="3" text-anchor="middle" fill="rgba(237,232,220,.4)">THE ROOM</text>
+        <!-- two people meeting over a document -->
+        <circle cx="715" cy="168" r="9" stroke="rgba(237,232,220,.55)" stroke-width="1.6" fill="none"/>
+        <path d="M697,216 C697,192 733,192 733,216" stroke="rgba(237,232,220,.55)" stroke-width="1.6" fill="none"/>
+        <circle cx="849" cy="168" r="9" stroke="rgba(237,232,220,.55)" stroke-width="1.6" fill="none"/>
+        <path d="M831,216 C831,192 867,192 867,216" stroke="rgba(237,232,220,.55)" stroke-width="1.6" fill="none"/>
+        <line x1="690" y1="246" x2="874" y2="246" stroke="rgba(237,232,220,.35)" stroke-width="1.8"/>
+        <line x1="708" y1="246" x2="702" y2="292" stroke="rgba(237,232,220,.22)" stroke-width="1.5"/>
+        <line x1="856" y1="246" x2="862" y2="292" stroke="rgba(237,232,220,.22)" stroke-width="1.5"/>
+        <rect x="760" y="224" width="44" height="22" rx="3" stroke="rgba(237,232,220,.5)" stroke-width="1.4" fill="none"/>
+        <line x1="768" y1="232" x2="796" y2="232" stroke="rgba(237,232,220,.35)" stroke-width="1.2"/>
+        <line x1="768" y1="238" x2="788" y2="238" stroke="rgba(237,232,220,.35)" stroke-width="1.2"/>
+        <!-- YOU at the door -->
+        <circle cx="622" cy="260" r="9" fill="var(--acc)"/>
+        <text x="622" y="296" font-size="10.5" letter-spacing="2" text-anchor="middle" fill="var(--acc)" font-weight="500">YOU</text>
+        <!-- AI outside -->
+        <rect x="50" y="80" width="120" height="58" rx="14" stroke="rgba(237,232,220,.45)" stroke-width="1.5" fill="rgba(237,232,220,.04)"/>
+        <text x="110" y="115" font-size="16" letter-spacing="4" text-anchor="middle" fill="var(--ink)" font-family="Jost" font-weight="500">AI</text>
+        <line x1="170" y1="109" x2="616" y2="109" stroke="rgba(237,232,220,.25)" stroke-width="1.5" stroke-dasharray="4 7"/>
+        <path d="M586,101 L602,117 M602,101 L586,117" stroke="var(--no)" stroke-width="2.2" stroke-linecap="round"/>
+        <text x="372" y="92" font-size="10" letter-spacing="2" text-anchor="middle" fill="rgba(237,232,220,.38)">CAN’T SIT IN THE CHAIR</text>
+        <!-- prep -->
+        <g data-s="1">
+          <rect x="50" y="186" width="180" height="46" rx="10" stroke="var(--acc)" stroke-opacity=".65" fill="none"/>
+          <text x="140" y="214" font-size="10.5" letter-spacing="2" text-anchor="middle" fill="rgba(237,232,220,.7)">THE BRIEF</text>
+          <rect x="50" y="242" width="180" height="46" rx="10" stroke="var(--acc)" stroke-opacity=".65" fill="none"/>
+          <text x="140" y="270" font-size="10.5" letter-spacing="2" text-anchor="middle" fill="rgba(237,232,220,.7)">THE NUMBERS</text>
+          <rect x="50" y="298" width="180" height="46" rx="10" stroke="var(--acc)" stroke-opacity=".65" fill="none"/>
+          <text x="140" y="326" font-size="10.5" letter-spacing="2" text-anchor="middle" fill="rgba(237,232,220,.7)">LIKELY OBJECTIONS</text>
+          <path d="M234,265 C420,265 520,262 604,260" stroke="var(--acc)" stroke-width="2" fill="none"/>
+          <path d="M592,252 L608,260 L592,268" stroke="var(--acc)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          <text x="420" y="246" font-size="10.5" letter-spacing="2" text-anchor="middle" fill="var(--acc)" font-weight="500">AI PREPS YOU</text>
+        </g>
+      </svg>
+    </div>
+  </section>
+
+  <!-- ================= 8 · WHERE IT LANDS ================= -->
+  <section class="slide" data-ch="2" data-mode="cur">
+    <div class="kick">WEIGH IT</div>
+    <div class="bd">
+      <h1>Where the task <em>lands.</em></h1>
+      <div class="lanes">
+        <div class="lane" data-s="1">
+          <div class="lv">Start <em>now.</em></div>
+          <div class="lc">1&nbsp;<span class="ok">✓</span>&nbsp;CLEAR TARGET<br>4&nbsp;<span class="ok">✓</span>&nbsp;CHEAP IF WRONG</div>
+          <div class="ls">Hand it over. Light check.</div>
+        </div>
+        <div class="lane" data-s="2">
+          <div class="lv">Stay <em>in the loop.</em></div>
+          <div class="lc">1&nbsp;<span class="ok">✓</span>&nbsp;CLEAR TARGET<br>4&nbsp;<span class="no">✕</span>&nbsp;HIGH STAKES</div>
+          <div class="ls">AI does the work — you check every output.<br><b>IMPORTANT WORK</b></div>
+        </div>
+        <div class="lane" data-s="3">
+          <div class="lv">Park <em>it.</em></div>
+          <div class="lc">1&nbsp;<span class="no">✕</span>&nbsp;NO TARGET —<br>EVEN WITH AI’S HELP</div>
+          <div class="ls">Nothing to aim at. Retest later.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 11 · REAL JOB ================= -->
+  <section class="slide" data-ch="3" data-mode="cur">
+    <div class="kick">REAL JOB — ACCOUNT MANAGER</div>
+    <div class="bd">
+      <h1>Run it on a <em>real job.</em></h1>
+      <div class="rows">
+        <div class="trow" data-s="1">
+          <div class="tname">Follow-up emails after a call</div>
+          <div class="reas">ALL FIVE <span class="ok">✓</span></div>
+          <div class="vflow"><div class="verd">START NOW</div></div>
+        </div>
+        <div class="trow" data-s="2">
+          <div class="tname">Pull key terms out of contracts</div>
+          <div class="reas">FOUR <span class="ok">✓</span> &nbsp;·&nbsp; COST <span style="color:var(--warn)">~</span></div>
+          <div class="vflow"><div class="verd">START — SPOT-CHECK</div></div>
+        </div>
+        <div class="trow" data-s="3">
+          <div class="tname">Which deals to chase this quarter</div>
+          <div class="reas">IT RANKS — YOU DECIDE</div>
+          <div class="vflow">
+            <div class="verd ghost">PARK</div>
+            <svg width="26" height="20" viewBox="0 0 26 20" fill="none"><path d="M4,10 H20 M14,4 L21,10 L14,16" stroke="var(--acc)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <div class="verd">IN THE LOOP</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 15 · PARK PILE ================= -->
+  <section class="slide" data-ch="4">
+    <div class="kick">THE PARK PILE</div>
+    <div class="bd">
+      <h1>A “no” today isn’t <em>forever.</em></h1>
+      <svg style="position:absolute;top:206px;left:0" width="980" height="430" viewBox="0 0 980 430" fill="none">
+        <line x1="70" y1="350" x2="910" y2="350" stroke="rgba(237,232,220,.3)" stroke-width="1.5"/>
+        <text x="220" y="384" font-size="10.5" letter-spacing="2" text-anchor="middle" fill="rgba(237,232,220,.4)">NOW</text>
+        <text x="740" y="384" font-size="10.5" letter-spacing="2" text-anchor="middle" fill="rgba(237,232,220,.4)">+6 MO</text>
+        <!-- pass line -->
+        <line x1="70" y1="180" x2="910" y2="180" stroke="rgba(237,232,220,.35)" stroke-width="1.5" stroke-dasharray="6 8"/>
+        <text x="908" y="164" font-size="10.5" letter-spacing="2" text-anchor="end" fill="rgba(237,232,220,.5)">PASSES THE TEST</text>
+        <!-- parked task -->
+        <circle cx="220" cy="300" r="8" stroke="rgba(237,232,220,.5)" stroke-width="2" fill="none"/>
+        <text x="220" y="270" font-size="10.5" letter-spacing="2" text-anchor="middle" fill="rgba(237,232,220,.5)">PARKED</text>
+        <!-- retest -->
+        <g data-s="1">
+          <path d="M236,290 C420,260 560,200 726,130" stroke="var(--acc)" stroke-width="1.8" stroke-dasharray="3 8" stroke-linecap="round" fill="none"/>
+          <path d="M719,141 L728,129 L714,127" stroke="var(--acc)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          <circle cx="740" cy="124" r="9" fill="var(--acc)"/>
+          <circle cx="740" cy="124" r="17" stroke="var(--acc)" stroke-opacity=".4" fill="none"/>
+          <text x="740" y="92" font-size="10.5" letter-spacing="2" text-anchor="middle" fill="var(--acc)" font-weight="500">YOUR NEXT WIN</text>
+          <text x="490" y="312" font-size="10.5" letter-spacing="2" text-anchor="middle" fill="var(--acc)">RE-RUN EVERY FEW MONTHS ↻</text>
+        </g>
+      </svg>
+    </div>
+  </section>
+
+  <!-- ================= 16 · RECAP ================= -->
+  <section class="slide" data-ch="5" data-mode="add">
+    <div class="kick">RECAP</div>
+    <div class="bd">
+      <h1>The <em>whole test.</em></h1>
+      <div class="recap">
+        <div class="rrow" data-s="1">
+          <div class="rg"><svg width="46" height="34" viewBox="0 0 46 34" fill="none"><circle cx="17" cy="17" r="12" stroke="var(--acc)" stroke-width="1.8"/><circle cx="29" cy="17" r="12" stroke="rgba(237,232,220,.45)" stroke-width="1.8"/></svg></div>
+          <div class="rt">Worth it — <em>and</em> can AI do it?</div>
+        </div>
+        <div class="rrow" data-s="2">
+          <div class="rg"><svg width="50" height="30" viewBox="0 0 50 30" fill="none"><line x1="2" y1="8" x2="48" y2="8" stroke="rgba(237,232,220,.45)" stroke-width="1.6"/><line x1="7" y1="8" x2="7" y2="20" stroke="var(--acc)" stroke-width="2"/><line x1="16" y1="8" x2="16" y2="20" stroke="var(--acc)" stroke-width="2"/><line x1="25" y1="8" x2="25" y2="20" stroke="var(--acc)" stroke-width="2"/><line x1="34" y1="8" x2="34" y2="20" stroke="var(--acc)" stroke-width="2"/><line x1="43" y1="8" x2="43" y2="20" stroke="var(--acc)" stroke-width="2"/></svg></div>
+          <div class="rt">One task at a time, through <em>five checks.</em></div>
+        </div>
+        <div class="rrow" data-s="3">
+          <div class="rg"><svg width="40" height="36" viewBox="0 0 40 36" fill="none"><circle cx="20" cy="18" r="14" stroke="var(--acc)" stroke-width="1.8" fill="none"/><circle cx="20" cy="18" r="7.5" stroke="rgba(237,232,220,.45)" stroke-width="1.6" fill="none"/><circle cx="20" cy="18" r="2.6" fill="var(--acc)"/></svg></div>
+          <div class="rt">Give it a <em>target</em> — a clear right and wrong.</div>
+        </div>
+        <div class="rrow" data-s="4">
+          <div class="rg"><svg width="40" height="38" viewBox="0 0 40 38" fill="none"><path d="M31,11 A13,13 0 1 0 34,23" stroke="var(--acc)" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M25,4 L32,12 L23,15" stroke="var(--acc)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div>
+          <div class="rt">Don’t park <em>too fast</em> — retest every few months.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+const ACC = ['#E3A93C','#5FA9E6','#A78BF6','#E0653F','#43BFCB','#DCC38A'];
+const CHS = [
+  {n:'TWO QUESTIONS', s:0},
+  {n:'THE TEST',      s:1},
+  {n:'WEIGH IT',      s:7},
+  {n:'REAL JOB',      s:8},
+  {n:'PARK PILE',     s:9},
+  {n:'RECAP',         s:10},
+];
+const stage = document.getElementById('stage');
+const SL = [...document.querySelectorAll('.slide')];
+const navEl = document.getElementById('nav');
+const navUl = navEl.querySelector('ul');
+const countEl = document.getElementById('count');
+let cur = 0, st = 0, selfHash = false;
+
+SL.forEach(sl => sl.style.setProperty('--acc', ACC[+sl.dataset.ch]));
+
+CHS.forEach((c, k) => {
+  const li = document.createElement('li');
+  li.innerHTML = '<span class="tick"></span><span class="lbl">' + c.n + '</span>';
+  li.addEventListener('click', () => show(c.s, minS(SL[c.s])));
+  navUl.appendChild(li);
+});
+const navLis = [...navUl.children];
+
+function maxS(sl){
+  const fs = [...sl.querySelectorAll('[data-s]')];
+  const hs = [...sl.querySelectorAll('[data-h]')];
+  const all = fs.map(e => +e.dataset.s).concat(hs.map(e => +e.dataset.h));
+  return all.length ? Math.max(...all) : 0;
+}
+function minS(sl){ return sl.dataset.mode === 'cur' ? 1 : 0; }
+function chOf(i){
+  let c = 0;
+  CHS.forEach((ch, k) => { if (i >= ch.s) c = k; });
+  return c;
+}
+function apply(sl){
+  const m = sl.dataset.mode;
+  sl.querySelectorAll('[data-s]').forEach(e => {
+    const s = +e.dataset.s;
+    e.classList.remove('in','now','was','cur');
+    if (m === 'cur'){ if (s === st) e.classList.add('cur'); }
+    else if (m === 'add'){
+      if (s < st) e.classList.add('was','in');
+      else if (s === st && st > 0) e.classList.add('now','in');
+    }
+    else { if (st >= s) e.classList.add('in'); }
+  });
+  sl.querySelectorAll('[data-h]').forEach(e => e.classList.toggle('out', st >= +e.dataset.h));
+}
+function show(i, step){
+  cur = Math.max(0, Math.min(SL.length - 1, i));
+  st = step;
+  SL.forEach((sl, k) => sl.classList.toggle('on', k === cur));
+  apply(SL[cur]);
+  const c = chOf(cur);
+  navEl.style.setProperty('--acc', ACC[c]);
+  navLis.forEach((li, k) => {
+    li.classList.toggle('act', k === c);
+    li.classList.toggle('done', k < c);
+  });
+  countEl.textContent = (cur + 1) + '/' + SL.length;
+  const want = (cur + 1) + (st ? '.' + st : '');
+  if (location.hash.slice(1) !== want){
+    selfHash = true;
+    location.hash = want;
+  }
+}
+function next(){
+  if (st < maxS(SL[cur])) show(cur, st + 1);
+  else if (cur < SL.length - 1) show(cur + 1, minS(SL[cur + 1]));
+}
+function prev(){
+  if (st > minS(SL[cur])) show(cur, st - 1);
+  else if (cur > 0) show(cur - 1, maxS(SL[cur - 1]));
+}
+addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown'){ e.preventDefault(); next(); }
+  if (e.key === 'ArrowLeft' || e.key === 'PageUp'){ e.preventDefault(); prev(); }
+});
+addEventListener('hashchange', () => {
+  if (selfHash){ selfHash = false; return; }
+  goHash();
+});
+function goHash(){
+  const m = location.hash.match(/^#(\d+)(?:\.(\d+))?$/);
+  if (m){
+    const i = Math.max(0, Math.min(SL.length - 1, +m[1] - 1));
+    const s = m[2] ? +m[2] : minS(SL[i]);
+    show(i, s);
+  } else show(0, minS(SL[0]));
+}
+function fit(){
+  const vw = innerWidth, vh = innerHeight;
+  const W = Math.min(1640, Math.max(1200, 720 * vw / vh));
+  const S = Math.min(vw / W, vh / 720);
+  stage.style.width = W + 'px';
+  stage.style.transform = 'translate(-50%,-50%) scale(' + S + ')';
+}
+addEventListener('resize', fit);
+fit();
+goHash();
+</script>
+</body>
+</html>
